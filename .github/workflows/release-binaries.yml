@@ -291,6 +291,7 @@ jobs:
           Add-Content $env:GITHUB_ENV "CMAKE_POLICY_VERSION_MINIMUM=3.5"
           & (Join-Path $scripts 'cmake.exe') --version
 
+      # docs/Build.md: releases are built with clang-cl (LLVM), not cl.exe.
       - name: Configure Windows
         if: matrix.platform == 'windows-x86_64'
         shell: bash
@@ -310,6 +311,9 @@ jobs:
           -DUSE_DISCORD_PRESENCE=OFF
           -DCMAKE_C_COMPILER_LAUNCHER=sccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          -DCMAKE_C_COMPILER=clang-cl
+          -DCMAKE_CXX_COMPILER=clang-cl
+          -DCMAKE_LINKER=lld-link
 
       - name: Configure macOS
         if: startsWith(matrix.platform, 'macos')
