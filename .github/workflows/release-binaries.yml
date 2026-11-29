@@ -314,6 +314,7 @@ jobs:
           -DCMAKE_C_COMPILER=clang-cl
           -DCMAKE_CXX_COMPILER=clang-cl
           -DCMAKE_LINKER=lld-link
+          -DENABLE_WERROR=OFF
 
       - name: Configure macOS
         if: startsWith(matrix.platform, 'macos')
