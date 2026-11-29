@@ -1,0 +1,45 @@
+name: export-build
+
+# Copies the Windows artifact of a finished release-binaries run into the selfbuilt-output branch
+# (split into parts under GitHub's 100 MB file limit), so it can be fetched over git.
+on:
+  push:
+    branches:
+      - export-build
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    env:
+      RUN_ID: "46301736196"
+    steps:
+      - name: Download the build artifact
+        uses: actions/download-artifact@v7
+        with:
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Pack and push to selfbuilt-output
+        shell: bash
+        run: |
+          set -euo pipefail
+          find out -type f | sort | head -100
+          (cd out && find . -type f -exec sha256sum {} \; | sort -k2) > files.sha256
+          (cd out && zip -qr ../build.zip .)
+          mkdir pub
+          split -b 90m -d build.zip pub/build.zip.part
+          sha256sum build.zip | tee pub/build.zip.sha256
+          mv files.sha256 pub/
+          echo "${RUN_ID}" > pub/run_id.txt
+          cd pub
+          git init -q -b selfbuilt-output
+          git config user.name build
+          git config user.email build@localhost
+          git add .
+          git commit -qm "Windows build from release-binaries run ${RUN_ID}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" selfbuilt-output
