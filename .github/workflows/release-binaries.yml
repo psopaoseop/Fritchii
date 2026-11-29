@@ -278,6 +278,19 @@ jobs:
           fi
           cmake -S . -B build/release -G Ninja "${flags[@]}"
 
+      # The runner's CMake 3.x runs CMakeModules/Nx2ShaderStamp.cmake (a cmake -P script) with old
+      # policies, so while(TRUE) never loops and the shader stamp comes out wrong. CMake 4 gives the
+      # released stamp.
+      - name: Use CMake 4 on Windows
+        if: matrix.platform == 'windows-x86_64'
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "cmake>=4.1,<5"
+          $scripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+          Add-Content $env:GITHUB_PATH $scripts
+          Add-Content $env:GITHUB_ENV "CMAKE_POLICY_VERSION_MINIMUM=3.5"
+          & (Join-Path $scripts 'cmake.exe') --version
+
       - name: Configure Windows
         if: matrix.platform == 'windows-x86_64'
         shell: bash
@@ -368,6 +381,7 @@ jobs:
           # them (diagnostics only; the generated code is the same).
           export _CL_="-wd4062 -wd4189 -wd4265 -wd4388 -wd4389 -wd4456 -wd4457 -wd4458 -wd4459 -wd4547 -wd4549 -wd4555 -wd4826 -wd5038 -wd5233 -wd5245"
           if command -v ccache > /dev/null; then ccache --zero-stats; else sccache --zero-stats; fi
+          cmake --version
           cmake --build build/release --target yuzu lichii_forwarder --parallel
           if command -v ccache > /dev/null; then ccache --show-stats; else sccache --show-stats; fi
 
